@@ -275,6 +275,15 @@ function migrateKategorienUniqueConstraint() {
 }
 migrateKategorienUniqueConstraint();
 
+// Spalte date_warning nachrüsten (Belegdatum unplausibel → Hinweis in der App)
+function ergaenzeDateWarning() {
+  const spalten = db.prepare('PRAGMA table_info(receipts)').all().map(s => s.name);
+  if (spalten.includes('date_warning')) return;
+  db.exec('ALTER TABLE receipts ADD COLUMN date_warning INTEGER DEFAULT 0');
+  console.log('[DB] Spalte receipts.date_warning ergänzt');
+}
+ergaenzeDateWarning();
+
 // Neue Seed-Kategorien auf bestehenden Installationen sicher ergänzen
 function ergaenzeNeueKategorien() {
   const exists = db.prepare('SELECT 1 FROM categories WHERE name = ? AND tenant_id IS NULL');

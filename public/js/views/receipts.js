@@ -197,6 +197,7 @@ export async function renderReceipts(container, tenantId, params = {}) {
             <div class="receipt-store">${r.store_name || 'Unbekanntes Geschäft'}</div>
             <div class="receipt-meta">${datum} · ${positionenText(r)}</div>
             ${r.sum_mismatch ? '<div class="mismatch-banner">⚠️ Summe weicht ab – bitte prüfen</div>' : ''}
+            ${r.date_warning ? '<div class="mismatch-banner">⚠️ Datum unsicher – bitte prüfen</div>' : ''}
           </div>
           <div style="text-align:right">
             <div class="receipt-amount">${r.total_amount.toFixed(2)}€</div>

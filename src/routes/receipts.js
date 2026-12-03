@@ -135,9 +135,10 @@ router.put('/:id', (req, res) => {
       receipt_type = COALESCE(?, receipt_type),
       total_amount = COALESCE(?, total_amount),
       notes = ?,
+      date_warning = CASE WHEN ? IS NOT NULL THEN 0 ELSE date_warning END,
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
-  `).run(receipt_date, store_name, receipt_type, total_amount, notes ?? null, req.params.id);
+  `).run(receipt_date, store_name, receipt_type, total_amount, notes ?? null, receipt_date ?? null, req.params.id);
 
   // Items aktualisieren falls mitgeschickt
   if (Array.isArray(items)) {

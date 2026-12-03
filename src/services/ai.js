@@ -53,7 +53,7 @@ function getProvider() {
 }
 
 // OCR: Bild analysieren und strukturierten JSON zurückgeben
-async function ocr(imagePath) {
+async function ocr(imagePath, { uploadDatum } = {}) {
   const provider = getProvider();
   const keys = getApiKeys();
   const models = getModels();
@@ -83,7 +83,10 @@ Rules:
 - For fuel/restaurant receipts, items array can be empty
 - All amounts in EUR
 - Translate item descriptions to German
-- If total_amount cannot be determined, use sum of items`;
+- If total_amount cannot be determined, use sum of items
+- Receipts are European: dates are written day first (DD/MM/YYYY, DD.MM.YYYY or DD-MM-YY). "01/12/2026" is 1 December 2026, never 12 January
+- Convert receipt_date to YYYY-MM-DD${uploadDatum ? `
+- The receipt was uploaded on ${uploadDatum}; the purchase date is usually that day or shortly before` : ''}`;
 
   if (provider === 'claude' && keys.claude) {
     return await ocrMitClaude(keys.claude, models.claude, base64, mimeType, prompt);

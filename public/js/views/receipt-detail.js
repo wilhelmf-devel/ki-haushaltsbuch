@@ -44,6 +44,12 @@ export async function renderReceiptDetail(container, tenantId, params = {}) {
         <button class="btn btn-danger btn-sm btn-icon" id="delete-btn" title="Löschen">🗑️</button>
       </div>
 
+      ${receipt.date_warning ? `
+        <div class="mismatch-banner" id="date-warning-banner" style="margin-bottom:12px;border-radius:var(--radius-sm)">
+          ⚠️ Das Belegdatum konnte nicht sicher erkannt werden. Bitte prüfen und speichern.
+        </div>
+      ` : ''}
+
       <div id="mismatch-container">
         ${receipt.sum_mismatch ? `
           <div class="mismatch-banner" style="margin-bottom:12px;border-radius:var(--radius-sm)">
@@ -282,6 +288,7 @@ export async function renderReceiptDetail(container, tenantId, params = {}) {
           notes: document.getElementById('edit-notiz').value || null,
           total_amount: neuerBetrag,
         });
+        document.getElementById('date-warning-banner')?.remove();
 
         let trinkgeldEingetragen = false;
         if (trinkgeldMoeglich &&

@@ -3,6 +3,7 @@
 
 const db = require('./db');
 const { ocr, kategorisiere } = require('./services/ai');
+const { pruefeBelegdatum } = require('./services/datum');
 
 const INTERVALL_SEK = parseInt(process.env.WORKER_INTERVAL_SEC || '10', 10);
 
@@ -69,8 +70,17 @@ async function verarbeiteOCRJob(job) {
     UPDATE receipts SET ocr_status = 'processing', updated_at = CURRENT_TIMESTAMP WHERE id = ?
   `).run(receiptId);
 
+  // Upload-Datum als Bezug für die Datumsprüfung
+  const beleg = db.prepare('SELECT created_at FROM receipts WHERE id = ?').get(receiptId);
+  const uploadDatum = (beleg?.created_at || new Date().toISOString()).slice(0, 10);
+
   // KI-Analyse
-  const ergebnis = await ocr(bildPfad);
+  const ergebnis = await ocr(bildPfad, { uploadDatum });
+
+  const datumsPruefung = pruefeBelegdatum(ergebnis.receipt_date, uploadDatum);
+  if (datumsPruefung.grund) {
+    console.log(`[Worker] Datum bei Receipt #${receiptId}: ${ergebnis.receipt_date} → ${datumsPruefung.datum} (${datumsPruefung.grund})`);
+  }
 
   // Ergebnis speichern
   db.prepare(`
@@ -79,14 +89,16 @@ async function verarbeiteOCRJob(job) {
       receipt_date = ?,
       receipt_type = ?,
       total_amount = ?,
+      date_warning = ?,
       ocr_status = 'done',
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
   `).run(
     ergebnis.store_name || null,
-    ergebnis.receipt_date || new Date().toISOString().split('T')[0],
+    datumsPruefung.datum,
     ['itemized','fuel','restaurant','other'].includes(ergebnis.receipt_type) ? ergebnis.receipt_type : 'other',
     ergebnis.total_amount || 0,
+    datumsPruefung.warnung ? 1 : 0,
     receiptId
   );
 
