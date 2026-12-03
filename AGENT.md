@@ -84,9 +84,9 @@ All amounts are stored in EUR. No currency conversion, no currency field
 on line items. Reason: simplicity. The user shops in both countries with EUR.
 
 ### Distroless Docker image (multi-stage build)
-The final Docker image is based on `gcr.io/distroless/nodejs22-debian13` instead of Alpine.
+The final Docker image is based on `gcr.io/distroless/nodejs26-debian13` instead of Alpine.
 Reason: no shell, no package manager, no unnecessary binaries → minimal attack surface
-and clean CVE scanning signal. Multi-stage build: Stage 1 (`node:22-slim`) installs
+and clean CVE scanning signal. Multi-stage build: Stage 1 (`node:26-slim`) installs
 dependencies and compiles native modules (better-sqlite3); Stage 2 (distroless) copies
 `node_modules/`, `package.json`, `src/` and `public/`. `.dockerignore` excludes `.env`,
 `Dockerfile`, `node_modules` and `data/` from the build context.
@@ -175,7 +175,7 @@ When `user_tenants` is empty but tenants already exist, the first admin to log i
 /
 ├── AGENT.md                   ← this document
 ├── README.md                  ← installation guide
-├── Dockerfile                 # Multi-stage: node:22-slim (build) → distroless (runtime)
+├── Dockerfile                 # Multi-stage: node:26-slim (build) → distroless (runtime)
 ├── .dockerignore              # excludes .env, node_modules, data/
 ├── docker-compose.yml
 ├── .env.example

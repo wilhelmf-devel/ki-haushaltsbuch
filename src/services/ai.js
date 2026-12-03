@@ -100,17 +100,15 @@ Rules:
 }
 
 async function ocrMitGemini(apiKey, model, base64, mimeType, prompt) {
-  const { GoogleGenerativeAI } = require('@google/generative-ai');
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const genModel = genAI.getGenerativeModel({ model });
+  const { GoogleGenAI } = require('@google/genai');
+  const client = new GoogleGenAI({ apiKey });
 
-  const result = await genModel.generateContent([
-    prompt,
-    { inlineData: { data: base64, mimeType } },
-  ]);
+  const result = await client.models.generateContent({
+    model,
+    contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { data: base64, mimeType } }] }],
+  });
 
-  const text = result.response.text();
-  return parseJsonAntwort(text);
+  return parseJsonAntwort(geminiText(result));
 }
 
 async function ocrMitClaude(apiKey, model, base64, mimeType, prompt) {
@@ -187,13 +185,11 @@ Each item must be assigned exactly one category from the list.`;
 }
 
 async function kategorisiereMitGemini(apiKey, model, prompt) {
-  const { GoogleGenerativeAI } = require('@google/generative-ai');
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const genModel = genAI.getGenerativeModel({ model });
+  const { GoogleGenAI } = require('@google/genai');
+  const client = new GoogleGenAI({ apiKey });
 
-  const result = await genModel.generateContent(prompt);
-  const text = result.response.text();
-  return parseJsonAntwort(text);
+  const result = await client.models.generateContent({ model, contents: prompt });
+  return parseJsonAntwort(geminiText(result));
 }
 
 async function kategorisiereMitClaude(apiKey, model, prompt) {
@@ -221,6 +217,16 @@ async function kategorisiereMitOpenAI(apiKey, model, prompt) {
 
   const text = response.choices[0].message.content;
   return parseJsonAntwort(text);
+}
+
+// Text aus einer Gemini-Antwort holen (blockierte Antworten liefern keinen Text).
+function geminiText(result) {
+  const text = result.text;
+  if (!text) {
+    const grund = result.promptFeedback?.blockReason || result.candidates?.[0]?.finishReason || 'unbekannt';
+    throw new Error(`Keine Textantwort von Gemini (${grund}).`);
+  }
+  return text;
 }
 
 // Text aus einer Claude-Antwort holen. Neuere Modelle denken standardmäßig
