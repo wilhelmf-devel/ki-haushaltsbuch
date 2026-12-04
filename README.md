@@ -26,6 +26,16 @@ A self-hosted personal budget tracker as a Progressive Web App (PWA). Take a pho
 - 🌙 **Dark mode** — follows system preference
 - 🔐 **Optional auth** — reverse-proxy-based user management with per-tenant access control
 
+## Language, currency & date format
+
+The app is built for German-speaking users with receipts from Europe. These assumptions are fixed and not configurable:
+
+- **German everywhere** — the UI, the category names and the extracted line items are German. Item descriptions on foreign receipts are translated to German by the AI.
+- **Euro only** — all amounts are treated as EUR. Receipts in other currencies are not converted.
+- **Day before month** — receipt dates are read as `DD.MM.YYYY` / `DD/MM/YYYY`. A US receipt dated `12/01/2026` (December 1) is read as January 12.
+
+To catch misread dates, the app checks every date extracted by the AI against the upload date. If it lies more than 1 day in the future or more than 14 days in the past, the app tries swapping day and month. If that does not produce a plausible date either, the receipt is marked *"Datum unsicher – bitte prüfen"* — a future date is replaced with the upload date, an old date is kept. Dates entered manually are never changed.
+
 ## Requirements
 
 - Docker & Docker Compose
