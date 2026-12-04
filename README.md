@@ -1,3 +1,5 @@
+**English** | [Deutsch](README.de.md)
+
 # KI-Haushaltsbuch
 
 > ⚠️ **Work in progress.** This is a personal side project, actively developed but not production-ready. Expect rough edges.

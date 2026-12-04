@@ -4,6 +4,10 @@ This document describes the project goal, architecture, and all design decisions
 It serves as persistent context for AI assistants (Claude Code, Codex) and human developers.
 **Read this document before making any code changes. Update it after relevant architectural decisions.**
 
+**Two READMEs:** `README.md` (English, authoritative, shown on GitHub) and `README.de.md` (German translation).
+Whenever you change `README.md`, apply the same change to `README.de.md` in the same commit.
+Both files link to each other in their first line – keep those links.
+
 ---
 
 ## What is this?
@@ -175,6 +179,7 @@ When `user_tenants` is empty but tenants already exist, the first admin to log i
 /
 ├── AGENT.md                   ← this document
 ├── README.md                  ← installation guide
+├── README.de.md               ← German translation of README.md (keep in sync)
 ├── Dockerfile                 # Multi-stage: node:26-slim (build) → distroless (runtime)
 ├── .dockerignore              # excludes .env, node_modules, data/
 ├── docker-compose.yml
