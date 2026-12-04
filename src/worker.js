@@ -154,7 +154,7 @@ async function verarbeiteKategorisierungsJob(job) {
   if (items.length === 0) return;
 
   // Alle verfügbaren Kategorien laden (global + tenant)
-  const receipt = db.prepare('SELECT tenant_id FROM receipts WHERE id = ?').get(receiptId);
+  const receipt = db.prepare('SELECT tenant_id, receipt_type FROM receipts WHERE id = ?').get(receiptId);
   const kategorien = db.prepare(`
     SELECT id, name, group_name FROM categories
     WHERE tenant_id IS NULL OR tenant_id = ?
@@ -162,6 +162,10 @@ async function verarbeiteKategorisierungsJob(job) {
   `).all(receipt?.tenant_id || 0);
 
   if (kategorien.length === 0) return;
+
+  // Restaurantbesuch: alles unter "Restaurant" buchen, nur Trinkgeld bleibt eigene Kategorie.
+  // Ohne KI-Aufruf – Speisen und Getränke im Restaurant sollen nicht als "Fleisch" oder "Bier" zählen.
+  if (receipt?.receipt_type === 'restaurant' && kategorisiereRestaurant(items, kategorien)) return;
 
   // KI aufrufen – mit Index, damit identische Beschreibungen unterscheidbar bleiben
   const eingabe = items.map((item, i) => ({ i, description: item.description }));
@@ -205,6 +209,24 @@ async function verarbeiteKategorisierungsJob(job) {
     });
   });
   updateTx();
+}
+
+const TRINKGELD_MUSTER = /trinkgeld|propina|\btip\b|pourboire|mancia/i;
+
+// Gibt false zurück, wenn es keine Kategorie "Restaurant" gibt – dann entscheidet die KI
+function kategorisiereRestaurant(items, kategorien) {
+  const finde = name => kategorien.find(k => k.name.toLowerCase() === name)?.id;
+  const restaurantId = finde('restaurant');
+  if (!restaurantId) return false;
+  const trinkgeldId = finde('trinkgeld') || restaurantId;
+
+  const update = db.prepare('UPDATE receipt_items SET category_id = ? WHERE id = ?');
+  db.transaction(() => {
+    for (const item of items) {
+      update.run(TRINKGELD_MUSTER.test(item.description || '') ? trinkgeldId : restaurantId, item.id);
+    }
+  })();
+  return true;
 }
 
 // Einzelne Receipts neu kategorisieren (für "Alle neu kategorisieren"-Button)

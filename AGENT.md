@@ -72,6 +72,11 @@ The categorization prompt always passes the current category list from the DB to
 The AI may ONLY choose from these categories. Reason: prevents category sprawl
 and ensures that reports remain comparable over time.
 
+Exception – restaurant receipts (`receipt_type = 'restaurant'`): no AI call. All items go to the
+category "Restaurant", except tips (description matches Trinkgeld/Propina/Tip/…) which go to
+"Trinkgeld". Reason: food and drinks eaten out should not show up as "Meat" or "Beer" in reports.
+If no "Restaurant" category exists, the AI categorizes as usual.
+
 ### AI sum validation
 After OCR: sum of extracted items is compared to the total on the receipt.
 If the sum deviates by more than 2% → visual warning in the receipt detail view.
