@@ -84,6 +84,9 @@ Rules:
 - All amounts in EUR
 - Translate item descriptions to German
 - If total_amount cannot be determined, use sum of items
+- A line like "4 Stk x 0,89" or "2 x 4,99" is never an item of its own. It gives quantity and unit price of the item whose line total equals quantity × unit price (e.g. 3,56 or 9,98). Depending on the store it is printed below or above that item
+- Every item's total_price must equal quantity × unit_price
+- The sum of all items' total_price must match total_amount; if it does not, re-check the quantity lines before answering
 - Receipts are European: dates are written day first (DD/MM/YYYY, DD.MM.YYYY or DD-MM-YY). "01/12/2026" is 1 December 2026, never 12 January
 - Convert receipt_date to YYYY-MM-DD${uploadDatum ? `
 - The receipt was uploaded on ${uploadDatum}; the purchase date is usually that day or shortly before` : ''}`;
