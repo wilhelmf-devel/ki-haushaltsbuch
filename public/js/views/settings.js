@@ -9,6 +9,7 @@ const MODELLE = {
   gemini: [
     { value: 'gemini-3.5-flash-lite',   label: 'Gemini 3.5 Flash-Lite (Standard – günstig & aktuell)' },
     { value: 'gemini-3.8-flash',        label: 'Gemini 3.8 Flash (beste Qualität, ~2,5× teurer – ab 1.1.2027 ~5×)' },
+    { value: 'gemini-helium',           label: 'Gemini Helium (neueste Generation, ~4× teurer, denkt standardmäßig)' },
   ],
   claude: [
     { value: 'claude-haiku-5-5',  label: 'Claude Haiku 5.5 (Standard – schnell & sehr günstig)' },

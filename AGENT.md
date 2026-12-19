@@ -37,7 +37,7 @@ Three providers are supported. The active provider is set via `AI_PROVIDER` (env
 
 | Provider | Default model | Notes |
 |---|---|---|
-| **Gemini** (default) | `gemini-3.5-flash-lite` | Cheap current-gen model for receipt OCR, free-tier eligible. Also available: `gemini-3.8-flash` (best quality; promo pricing ends 2026-12-31, then doubles). Not offered: `gemini-3.1-flash-lite` (shutdown announced, earliest 2027-05-07), 2.5 family (access limited to existing users). |
+| **Gemini** (default) | `gemini-3.5-flash-lite` | Cheap current-gen model for receipt OCR, free-tier eligible. Also available: `gemini-3.8-flash` (promo pricing ends 2026-12-31, then doubles to $1.50/$7.50) and `gemini-helium` (Gemini 4 generation, $1.50/$7.50, thinking level defaults to `high`, so output tokens incl. thinking add up). Not offered: `gemini-3.1-flash-lite` (shutdown announced, earliest 2027-05-07), 2.5 family (access limited to existing users). |
 | **Claude** | `claude-haiku-5-5` | Anthropic fallback ($0.10/$0.50 per MTok for prompts <100k). Also available: `claude-sonnet-5-5` (higher quality). Haiku 5.5 / Sonnet 5.x think by default — responses start with a thinking block, so read the text block, never `content[0]`. |
 | **OpenAI** | `gpt-6-luna` | Fast and cheap. Also available: `gpt-6.2-sol` (higher quality, ~20x the price; replaced `gpt-6.1-sol` in the list, same price). |
 
