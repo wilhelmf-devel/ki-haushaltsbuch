@@ -26,7 +26,11 @@ export async function renderCapture(container, tenantId) {
     return;
   }
 
-  const kategorien = await api.getCategories(tenantId);
+  const [kategorien, einstellungen] = await Promise.all([
+    api.getCategories(tenantId),
+    api.getSettings().catch(() => ({})),
+  ]);
+  const qrAktiv = einstellungen.qr_import_enabled === true;
   const heuteStr = new Date().toISOString().split('T')[0];
 
   container.innerHTML = `
@@ -34,6 +38,7 @@ export async function renderCapture(container, tenantId) {
       <button class="tab-btn active" data-tab="foto">📷 Foto/PDF</button>
       <button class="tab-btn" data-tab="schnell">⚡ Schnell</button>
       <button class="tab-btn" data-tab="manuell">✏️ Manuell</button>
+      ${qrAktiv ? '<button class="tab-btn" data-tab="qr">🔳 QR-Bon</button>' : ''}
     </div>
 
     <!-- Tab: Foto/PDF Upload -->
@@ -123,7 +128,16 @@ export async function renderCapture(container, tenantId) {
         </button>
       </div>
     </div>
+
+    ${qrAktiv ? '<div id="tab-qr" class="tab-content hidden"></div>' : ''}
   `;
+
+  // QR-Import nur laden, wenn das Feature aktiv ist
+  let qrTab = null;
+  if (qrAktiv) {
+    const { initQrImport } = await import('./qr-import.js');
+    qrTab = initQrImport(document.getElementById('tab-qr'), tenantId, heuteStr);
+  }
 
   // Tab-Switching
   const tabs = document.getElementById('capture-tabs');
@@ -134,6 +148,7 @@ export async function renderCapture(container, tenantId) {
     btn.classList.add('active');
     document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
     document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+    qrTab?.stoppe(); // Kamera beim Tab-Wechsel freigeben
   });
 
   // ===== FOTO UPLOAD =====

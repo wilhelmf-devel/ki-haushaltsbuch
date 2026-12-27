@@ -121,11 +121,12 @@ export async function apiFetch(url, options = {}) {
 
   if (!res.ok) {
     let message = `HTTP ${res.status}`;
+    let daten = {};
     try {
-      const json = await res.json();
-      message = json.error || message;
+      daten = await res.json();
+      message = daten.error || message;
     } catch {}
-    throw new Error(message);
+    throw Object.assign(new Error(message), { code: daten.code, daten });
   }
 
   if (contentType.includes('application/json')) {
@@ -161,6 +162,9 @@ export const api = {
     }
     return res.json();
   }),
+
+  // QR-Bon-Import (experimentell)
+  importQrReceipt: (data) => apiFetch('/api/qr-import', { method: 'POST', body: JSON.stringify(data) }),
 
   // Categories
   getCategories: (tenantId) => apiFetch('/api/categories' + (tenantId ? `?tenant_id=${tenantId}` : '')),

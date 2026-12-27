@@ -284,6 +284,28 @@ function ergaenzeDateWarning() {
 }
 ergaenzeDateWarning();
 
+// QR-Bon-Import: Herkunft + Hash am Beleg, Diagnosedaten für nicht unterstützte Anbieter
+function ergaenzeQrImport() {
+  const spalten = db.prepare('PRAGMA table_info(receipts)').all().map(s => s.name);
+  for (const spalte of ['source_url', 'file_hash']) {
+    if (spalten.includes(spalte)) continue;
+    db.exec(`ALTER TABLE receipts ADD COLUMN ${spalte} TEXT`);
+    console.log(`[DB] Spalte receipts.${spalte} ergänzt`);
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS qr_import_failures (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source_url TEXT NOT NULL,
+      page_url TEXT NOT NULL,
+      http_status INTEGER NOT NULL,
+      headers TEXT NOT NULL,
+      html TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+ergaenzeQrImport();
+
 // Neue Seed-Kategorien auf bestehenden Installationen sicher ergänzen
 function ergaenzeNeueKategorien() {
   const exists = db.prepare('SELECT 1 FROM categories WHERE name = ? AND tenant_id IS NULL');

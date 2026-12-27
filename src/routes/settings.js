@@ -4,6 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { qrImportStatus } = require('../services/qr-import');
 
 // Hilfsfunktion: Key-Quelle bestimmen (env | db | none)
 function keySource(envVar, dbKey) {
@@ -21,6 +22,8 @@ router.get('/', (req, res) => {
   const geminiSource  = keySource('GEMINI_API_KEY',   'gemini_api_key');
   const claudeSource  = keySource('ANTHROPIC_API_KEY', 'anthropic_api_key');
   const openaiSource  = keySource('OPENAI_API_KEY',    'openai_api_key');
+
+  const qrImport = qrImportStatus();
 
   res.json({
     // Aktiver Provider
@@ -40,6 +43,10 @@ router.get('/', (req, res) => {
     gemini_model: process.env.GEMINI_MODEL || dbMap.gemini_model || 'gemini-3.5-flash-lite',
     claude_model: process.env.CLAUDE_MODEL  || dbMap.claude_model  || 'claude-haiku-5-5',
     openai_model: process.env.OPENAI_MODEL  || dbMap.openai_model  || 'gpt-6-luna',
+
+    // Experimentell: QR-Bon-Import (source env = nicht in der App änderbar)
+    qr_import_enabled: qrImport.aktiv,
+    qr_import_source:  qrImport.quelle,
   });
 });
 
@@ -49,6 +56,7 @@ router.post('/', (req, res) => {
     'ai_provider',
     'gemini_api_key', 'anthropic_api_key', 'openai_api_key',
     'gemini_model', 'claude_model', 'openai_model',
+    'qr_import_enabled',
   ];
   const upsert = db.prepare(`
     INSERT INTO settings (key, value, updated_at)

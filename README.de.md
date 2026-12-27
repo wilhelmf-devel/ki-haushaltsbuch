@@ -127,6 +127,29 @@ AI_PROVIDER=openai
 # Optional: OPENAI_MODEL=gpt-6-luna  (Standard)
 ```
 
+## QR-Bon-Import (experimentell)
+
+Manche Geschäfte zeigen an der Kasse einen QR-Code, der auf einen digitalen Bon verweist. Die App kann das PDF hinter diesem Link abrufen und durch den normalen PDF-Import schicken.
+
+**Aktivieren:** Einstellungen → „QR-Bon-Import“ oder `QR_IMPORT_ENABLED=true` in der `.env` (hat Vorrang). Standardmäßig ist die Funktion aus. Danach gibt es beim Erfassen den Tab „QR-Bon“: Code scannen oder Link einfügen, Host prüfen, bestätigen. Das Scannen braucht HTTPS oder `localhost`, das Einfügen geht immer. Am besten bald nach dem Einkauf importieren, da die Links ablaufen.
+
+**Unterstützt:**
+- Links, die direkt ein PDF liefern
+- Seiten mit genau einem plausiblen Download-Link oder einem einfachen Download-Formular (versteckte Felder und ein Knopf, gleicher Host), über höchstens zwei Seiten hinweg
+
+Funktioniert nachweislich mit: Samuelson (`digitalerbon.net`).
+
+**Nicht unterstützt:** Seiten, die JavaScript, eine Anmeldung oder Eingaben wie eine E-Mail-Adresse brauchen, sowie Seiten mit mehreren gleich plausiblen Downloads. Die App rät nicht, sondern meldet den Anbieter als nicht unterstützt und bietet einen Link an, um den Bon selbst zu öffnen.
+
+**Sicherheit:** Der Server verbindet sich nur per HTTPS mit öffentlichen Adressen und prüft jede Weiterleitung, jeden Link und jedes Formularziel. Grenzen: 5 Weiterleitungen, 20 MB, 60 Sekunden.
+
+**Anbieter ergänzen:** Bei nicht unterstützten Seiten werden URL, Status, Header (ohne Cookies) und HTML 30 Tage lang in der Tabelle `qr_import_failures` in `haushaltsbuch.db` aufbewahrt. Vertraulich behandeln: Die URL gibt Zugriff auf den Bon.
+1. Das HTML als `test/fixtures/<anbieter>.html` speichern, dabei Bon-IDs und persönliche Daten ersetzen.
+2. In `test/bon-abruf.test.js` einen Test nach dem Vorbild von `digitalerbon.net` ergänzen.
+3. Schlägt er fehl, die allgemeinen Regeln in `src/services/bon-abruf.js` erweitern (meist die Wortlisten am Anfang).
+
+Tests mit `npm install && npm test` ausführen; sie brauchen kein Netzwerk.
+
 ## Datenhaltung
 
 Die SQLite-Datenbank und die hochgeladenen Bilder liegen auf dem Host unter `./data/` (Docker-Volume). Sie überstehen Neustarts und Neubauten des Containers.
@@ -150,6 +173,7 @@ Die SQLite-Datenbank und die hochgeladenen Bilder liegen auf dem Host unter `./d
 | `TZ` | Zeitzone | `Europe/Berlin` |
 | `UPLOAD_MAX_MB` | Maximale Upload-Größe | `25` |
 | `WORKER_INTERVAL_SEC` | Abfrageintervall des KI-Workers in Sekunden | `10` |
+| `QR_IMPORT_ENABLED` | Experimenteller [QR-Bon-Import](#qr-bon-import-experimentell) (`true`/`false`) | – (App-Einstellung, aus) |
 
 ## Als PWA installieren
 
@@ -170,11 +194,12 @@ Upload → HTTP 202 (sofort)
        Beleg + Positionen in SQLite gespeichert
 ```
 
-Ein einzelner Docker-Container, keine externen Dienste. Die KI-Aufrufe sind die einzigen Daten, die deinen Server verlassen.
+Ein einzelner Docker-Container, keine externen Dienste. Nur die KI-Aufrufe verlassen deinen Server – und beim experimentellen QR-Import der Abruf des Bon-Links.
 
 ## Lizenz
 
 [MIT](LICENSE) – nutzen, forken und an die eigenen Bedürfnisse anpassen ausdrücklich erwünscht.
+Der mitgelieferte QR-Decoder [jsQR](https://github.com/cozmo/jsQR) steht unter [Apache-2.0](public/js/vendor/jsQR.LICENSE.txt).
 
 ---
 

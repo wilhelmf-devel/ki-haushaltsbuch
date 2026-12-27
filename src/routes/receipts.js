@@ -6,6 +6,7 @@ const router = express.Router();
 const path = require('path');
 const fs = require('fs');
 const db = require('../db');
+const { UPLOAD_DIR } = require('../services/beleg-import');
 
 // Liste aller Belege (mit Filtern)
 router.get('/', (req, res) => {
@@ -207,7 +208,7 @@ router.delete('/:id', (req, res) => {
 
   // Bild löschen falls vorhanden
   if (receipt.image_path) {
-    const vollPfad = path.join('/data/uploads', receipt.image_path);
+    const vollPfad = path.join(UPLOAD_DIR, receipt.image_path);
     if (fs.existsSync(vollPfad)) {
       fs.unlinkSync(vollPfad);
     }

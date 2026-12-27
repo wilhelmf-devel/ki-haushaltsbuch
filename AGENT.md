@@ -130,6 +130,15 @@ re-categorization.
 `GET /api/version` returns the version from `package.json`. The service worker uses this
 on activation to detect deploys and clear stale caches automatically.
 
+### QR receipt import (experimental, off by default)
+A receipt QR code holds a URL, not the receipt. `services/bon-abruf.js` turns that URL into a PDF
+with generic rules only (no provider-specific code, no JavaScript, no guessing) and hands it to
+the same `legeBelegAn()` that the normal upload uses. The URL is untrusted: `services/sicherer-abruf.js`
+allows public addresses only, checks every hop and connects to exactly the address it checked.
+Receipt URLs give access to the receipt, so only the host is logged. API errors never use 401/403,
+because the client answers those with the login overlay. jsQR is vendored (no build tool), since
+iOS Safari has no reliable `BarcodeDetector`.
+
 ---
 
 ### Optional authentication via reverse proxy
@@ -212,10 +221,16 @@ When `user_tenants` is empty but tenants already exist, the first admin to log i
 │   │   ├── tenants.js
 │   │   ├── stats.js
 │   │   ├── export.js
+│   │   ├── qr-import.js       # POST /api/qr-import (experimental, behind flag)
 │   │   └── settings.js
 │   └── services/
+│       ├── beleg-import.js    # shared entry: receipt + OCR job, UPLOAD_DIR
+│       ├── qr-import.js       # flag, duplicates, storage, diagnostics (30 days)
+│       ├── bon-abruf.js       # receipt URL → PDF (link/form detection)
+│       ├── sicherer-abruf.js  # SSRF-safe HTTPS client
 │       ├── ai.js              # Gemini/Claude/OpenAI wrapper (shared interface)
 │       └── export.js          # CSV + XLSX
+├── test/                      # node:test, no network (npm test)
 └── public/
     ├── index.html
     ├── manifest.json          # separate any/maskable icon entries
@@ -226,9 +241,12 @@ When `user_tenants` is empty but tenants already exist, the first admin to log i
     │   ├── api.js             # fetch wrapper
     │   ├── offline.js         # IndexedDB upload queue
     │   ├── charts.js          # Canvas chart rendering (expandable legend)
+    │   ├── qr-scan.js         # camera → QR text (jsQR)
+    │   ├── vendor/jsQR.js     # Apache-2.0
     │   └── views/
     │       ├── dashboard.js
     │       ├── capture.js
+    │       ├── qr-import.js   # QR tab, loaded only when the flag is on
     │       ├── receipts.js
     │       ├── receipt-detail.js
     │       └── settings.js    # cache-clear button + category reset button
@@ -255,6 +273,8 @@ When `user_tenants` is empty but tenants already exist, the first admin to log i
 | `TZ` | Timezone | `Europe/Berlin` |
 | `UPLOAD_MAX_MB` | Max upload file size | `25` |
 | `WORKER_INTERVAL_SEC` | Worker polling interval | `10` |
+| `QR_IMPORT_ENABLED` | Experimental QR receipt import (`true`/`false`) | app setting (off) |
+| `UPLOAD_DIR` | Upload directory (used by the tests) | `/data/uploads` |
 
 API keys and model selection can alternatively be configured in the app (settings page)
 and are then stored in the SQLite `settings` table. `.env` always takes precedence.

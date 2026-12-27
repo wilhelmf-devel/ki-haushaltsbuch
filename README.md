@@ -125,6 +125,29 @@ AI_PROVIDER=openai
 # Optional: OPENAI_MODEL=gpt-6-luna  (default)
 ```
 
+## QR receipt import (experimental)
+
+Some shops show a QR code at checkout that links to a digital receipt. The app can fetch the PDF behind that link and run it through the normal PDF import.
+
+**Enable:** Settings → "QR-Bon-Import", or `QR_IMPORT_ENABLED=true` in `.env` (takes precedence). It is off by default. A "QR-Bon" tab then appears on the capture page: scan the code or paste the link, check the host, confirm. Scanning needs HTTPS or `localhost`; pasting a link always works. Import soon after the purchase, because links expire.
+
+**Supported:**
+- links that return a PDF directly
+- pages with exactly one plausible download link or one simple download form (hidden fields and one button, same host), up to two pages deep
+
+Known working provider: Samuelson (`digitalerbon.net`).
+
+**Not supported:** pages that need JavaScript, a login or any input such as an e-mail address, and pages with several equally plausible downloads. The app does not guess; it reports the provider as unsupported and offers a link to open the receipt yourself.
+
+**Security:** the server only connects to public addresses over HTTPS and checks every redirect, link and form target. Limits: 5 redirects, 20 MB, 60 seconds.
+
+**Add a provider:** for unsupported pages the URL, status, headers (without cookies) and HTML are kept for 30 days in the table `qr_import_failures` in `haushaltsbuch.db`. Treat them as confidential: the URL gives access to the receipt.
+1. Save the HTML as `test/fixtures/<provider>.html` and replace receipt IDs and personal data.
+2. Add a test for it in `test/bon-abruf.test.js`, following the `digitalerbon.net` one.
+3. If it fails, extend the generic rules in `src/services/bon-abruf.js` (usually the word lists at the top).
+
+Run the tests with `npm install && npm test`; they need no network access.
+
 ## Data persistence
 
 The SQLite database and uploaded images live in `./data/` on the host (Docker volume). They survive container restarts and rebuilds.
@@ -148,6 +171,7 @@ The SQLite database and uploaded images live in `./data/` on the host (Docker vo
 | `TZ` | Timezone | `Europe/Berlin` |
 | `UPLOAD_MAX_MB` | Max upload file size | `25` |
 | `WORKER_INTERVAL_SEC` | AI worker polling interval | `10` |
+| `QR_IMPORT_ENABLED` | Experimental [QR receipt import](#qr-receipt-import-experimental) (`true`/`false`) | — (app setting, off) |
 
 ## Install as PWA
 
@@ -168,11 +192,12 @@ Upload → HTTP 202 (instant)
        Receipt + line items stored in SQLite
 ```
 
-Single Docker container. No external services. All AI calls are the only data leaving your server.
+Single Docker container. No external services. AI calls are the only data leaving your server, plus the receipt link itself if you use the experimental QR import.
 
 ## License
 
 [MIT](LICENSE) — feel free to use, fork, and adapt for your own needs.
+The bundled QR decoder [jsQR](https://github.com/cozmo/jsQR) is licensed under [Apache-2.0](public/js/vendor/jsQR.LICENSE.txt).
 
 ---
 

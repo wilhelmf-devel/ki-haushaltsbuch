@@ -173,6 +173,26 @@ export async function renderSettings(container, tenantId, onTenantChange, curren
         </div>
       </div>
 
+      <!-- QR-Bon-Import -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔳 QR-Bon-Import <span class="provider-badge">experimentell</span></span>
+        </div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:12px">
+          Digitale Kassenbons über den QR-Code an der Kasse importieren. Der Server ruft dafür
+          nach deiner Bestätigung die Adresse aus dem QR-Code ab. Klappt nicht bei jedem Anbieter.
+        </p>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="qr-import-toggle"
+            ${einstellungen.qr_import_enabled ? 'checked' : ''}
+            ${einstellungen.qr_import_source === 'env' ? 'disabled' : ''}>
+          QR-Bon-Import aktivieren
+        </label>
+        ${einstellungen.qr_import_source === 'env' ? `
+          <div class="key-env-badge" style="margin-top:8px">🔒 Via <code>.env</code> gesetzt – nicht änderbar</div>
+        ` : ''}
+      </div>
+
       ${currentUser.authActive && currentUser.isAdmin ? `
       <!-- Benutzerverwaltung (nur für Admins sichtbar wenn Auth aktiv) -->
       <div class="card">
@@ -391,6 +411,18 @@ export async function renderSettings(container, tenantId, onTenantChange, curren
         zeigeToast('Einstellungen gespeichert!', 'success');
         renderSettings(container, tenantId, onTenantChange);
       } catch (err) {
+        zeigeToast(err.message, 'error');
+      }
+    });
+
+    // QR-Bon-Import ein-/ausschalten
+    document.getElementById('qr-import-toggle').addEventListener('change', async (e) => {
+      const an = e.target.checked;
+      try {
+        await api.saveSettings({ qr_import_enabled: an });
+        zeigeToast(an ? 'QR-Bon-Import aktiviert' : 'QR-Bon-Import deaktiviert', 'success');
+      } catch (err) {
+        e.target.checked = !an;
         zeigeToast(err.message, 'error');
       }
     });

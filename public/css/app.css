@@ -1080,3 +1080,27 @@ input[type="color"] {
   font-size: 0.85rem;
   background: var(--bg);
 }
+
+/* ===== QR-BON-IMPORT ===== */
+
+.qr-video {
+  width: 100%;
+  max-height: 50vh;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: #000;
+  margin-bottom: 12px;
+}
+
+.qr-text {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.qr-host {
+  font-weight: 700;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}

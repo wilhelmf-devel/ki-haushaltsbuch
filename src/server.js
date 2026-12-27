@@ -7,11 +7,12 @@ const fs = require('fs');
 const multer = require('multer');
 const db = require('./db');
 const { starteWorker } = require('./worker');
+const { UPLOAD_DIR, legeBelegAn } = require('./services/beleg-import');
+const { loescheAlteDiagnosen } = require('./services/qr-import');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const MAX_MB = parseInt(process.env.UPLOAD_MAX_MB || '25', 10);
-const UPLOAD_DIR = '/data/uploads';
 
 // Uploads-Verzeichnis sicherstellen
 if (!fs.existsSync(UPLOAD_DIR)) {
@@ -71,6 +72,7 @@ app.use('/api/stats',     require('./routes/stats'));
 app.use('/api/export',    require('./routes/export'));
 app.use('/api/settings',  require('./routes/settings'));
 app.use('/api/admin',     require('./routes/admin'));
+app.use('/api/qr-import', require('./routes/qr-import')());
 
 
 // Datei-Upload-Route
@@ -80,25 +82,11 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
   const { tenant_id, receipt_date } = req.body;
   if (!tenant_id) return res.status(400).json({ error: 'tenant_id erforderlich' });
 
-  // Platzhalter-Receipt anlegen
-  const result = db.prepare(`
-    INSERT INTO receipts (tenant_id, receipt_date, receipt_type, total_amount, image_path, ocr_status)
-    VALUES (?, ?, 'other', 0, ?, 'pending')
-  `).run(
-    parseInt(tenant_id),
-    receipt_date || new Date().toISOString().split('T')[0],
-    req.file.filename
-  );
-
-  const receiptId = result.lastInsertRowid;
-
-  // OCR-Job anlegen
-  db.prepare(`
-    INSERT INTO jobs (type, status, payload) VALUES ('ocr', 'pending', ?)
-  `).run(JSON.stringify({
-    receipt_id: receiptId,
-    image_path: path.join(UPLOAD_DIR, req.file.filename),
-  }));
+  const receiptId = legeBelegAn({
+    tenantId: tenant_id,
+    receiptDate: receipt_date,
+    dateiname: req.file.filename,
+  });
 
   res.status(202).json({
     id: receiptId,
@@ -212,6 +200,10 @@ app.listen(PORT, () => {
   }
 
   starteWorker();
+
+  // Diagnosedaten des QR-Imports nach 30 Tagen löschen – auch wenn das Feature inzwischen aus ist
+  loescheAlteDiagnosen();
+  setInterval(loescheAlteDiagnosen, 24 * 60 * 60 * 1000);
 
   // Falls Kategorie-Migration stattfand: alle Mandanten automatisch neu kategorisieren
   if (db.kategorienMigriert) {
